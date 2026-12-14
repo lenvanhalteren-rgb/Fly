@@ -1,0 +1,93 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SkyRace</title>
+<style>
+:root{--op:.6;--sz:1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1e3a;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr,#hud,#pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.on{display:flex!important}
+.card{background:rgba(10,25,50,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:390px;max-width:92vw;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px;touch-action:pan-y}
+h1{margin:0;font-size:34px;letter-spacing:3px;text-align:center}h2{margin:0}
+.b{padding:13px;border:0;border-radius:12px;background:#2f7bff;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.b.s{background:rgba(255,255,255,.14)}.b:disabled{opacity:.4}
+input,select{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:16px;user-select:text;-webkit-user-select:text;width:100%}
+select option{color:#000}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;flex:none;cursor:pointer}.sw.a{border-color:#fff}
+.opt{padding:10px;border-radius:10px;background:rgba(255,255,255,.1);border:2px solid transparent;cursor:pointer;font-weight:600}.opt.a{border-color:#4da3ff}
+small,#msg{opacity:.8;font-size:13px}#msg{color:#ffb4b4;min-height:16px}
+#code{font-size:40px;font-weight:800;text-align:center;letter-spacing:3px;color:#7fd0ff}
+.pl{display:flex;justify-content:space-between;padding:8px 10px;background:rgba(255,255,255,.08);border-radius:8px}
+#hud{pointer-events:none;display:none}
+#hud .t{position:absolute;font-weight:700;text-shadow:0 2px 6px #000}
+#spd{left:18px;top:14px;font-size:26px}#lap{left:18px;top:50px;font-size:17px}#tm{left:18px;top:76px;font-size:17px}
+#rank{right:70px;top:14px;font-size:26px}#net{left:50%;top:14px;transform:translateX(-50%);color:#ffd27d}
+#big{left:0;right:0;top:30%;text-align:center;font-size:64px}
+#barw{position:absolute;left:50%;bottom:16px;width:min(260px,40vw);height:10px;transform:translateX(-50%);background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden}#bar{height:100%;width:100%;background:linear-gradient(90deg,#ffb347,#ff5e3a)}
+#bPause{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:18px;pointer-events:auto}
+#stick,.tb{display:none;position:absolute;pointer-events:auto;opacity:var(--op);touch-action:none}
+body.touch #stick,body.touch .tb{display:block}
+#stick{left:calc(26px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:calc(160px*var(--sz));height:calc(160px*var(--sz));border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.5)}
+#knob{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:rgba(255,255,255,.65)}
+.tb{width:calc(86px*var(--sz));height:calc(86px*var(--sz));border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:14px}
+.tb.d{background:rgba(255,160,60,.7)}
+#bBoost{right:calc(26px + env(safe-area-inset-right));bottom:calc(60px + env(safe-area-inset-bottom))}
+#bBrake{right:calc(26px + 100px*var(--sz) + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom))}
+#pause{background:rgba(0,0,0,.45);z-index:5}
+</style></head><body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="scr on"><div class="card">
+<h1>SKYRACE</h1>
+<input id="name" maxlength="14" placeholder="Dein Pilotenname" autocomplete="off">
+<button class="b" id="bCreate">Online-Raum erstellen</button>
+<div class="row"><input id="code" placeholder="FLY-1234" maxlength="8" autocomplete="off" style="flex:2"><button class="b s" id="bJoin">Beitreten</button></div>
+<button class="b s" id="bSolo">Einzelspieler-Zeitrennen</button>
+<button class="b s" id="bTrain">Training (freies Fliegen)</button>
+<div class="row"><button class="b s" id="bHangar">Hangar</button><button class="b s" id="bLb">Rangliste</button></div>
+<div id="msg"></div>
+<small>PC: W/S Nase runter/hoch · A/D rollen · Leertaste Boost · Shift Bremse · Esc Pause</small>
+</div></div>
+
+<div id="hangar" class="scr"><div class="card">
+<h2>Hangar &amp; Einstellungen</h2><div>Punkte: <b id="pts">0</b></div>
+<div id="planes" style="display:flex;flex-direction:column;gap:6px"></div>
+<div>Lackierung</div><div class="row" id="livs" style="justify-content:flex-start"></div>
+<div>Schwierigkeit (Einzelspieler)</div>
+<select id="diff"><option value="easy">Leicht</option><option value="normal">Normal</option><option value="hard">Schwer</option></select>
+<div>Touch-Overlay</div>
+<select id="touch"><option value="auto">Automatisch</option><option value="on">Immer an</option><option value="off">Aus</option></select>
+<div>Overlay-Transparenz</div><input type="range" id="op" min=".2" max="1" step=".05">
+<div>Overlay-Größe</div><input type="range" id="sz" min=".7" max="1.4" step=".05">
+<button class="b" id="bBack">Zurück</button>
+</div></div>
+
+<div id="lobby" class="scr"><div class="card">
+<small style="text-align:center">Einladungscode</small><div id="code2">&nbsp;</div>
+<button class="b s" id="bCopy">Code kopieren</button>
+<div id="lplayers" style="display:flex;flex-direction:column;gap:6px"></div>
+<button class="b" id="bStart">Rennen starten</button><small id="lhint"></small>
+<button class="b s" id="bLeave">Raum verlassen</button>
+</div></div>
+
+<div id="res" class="scr"><div class="card"><h2 id="rtitle">Ergebnis</h2><div id="rlist" style="display:flex;flex-direction:column;gap:6px"></div>
+<button class="b" id="rAgain">Weiter</button><button class="b s" id="rMenu">Hauptmenü</button></div></div>
+
+<div id="lb" class="scr"><div class="card"><h2>Rangliste (Online-Rennen)</h2><div id="lbbody"></div><button class="b" id="lbBack">Zurück</button></div></div>
+
+<div id="hud">
+<div class="t" id="spd"></div><div class="t" id="lap"></div><div class="t" id="tm"></div><div class="t" id="rank"></div><div class="t" id="net"></div><div class="t" id="big"></div>
+<div id="barw"><div id="bar"></div></div>
+<button id="bPause">❚❚</button>
+<div id="stick"><div id="knob"></div></div>
+<button class="tb" id="bBoost">BOOST</button><button class="tb" id="bBrake">BREMSE</button>
+</div>
+<div id="pause" class="scr" style="z-index:5"><div class="card"><h2>Pause</h2>
+<button class="b" id="bResume">Weiter</button><button class="b s" id="bRestart">Neustart</button><button class="b s" id="bQuit">Rennen verlassen</button>
+<small>Online läuft die Zeit während der Pause weiter.</small></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="track.js"></script><script src="game.js"></script>
+</body></html>
